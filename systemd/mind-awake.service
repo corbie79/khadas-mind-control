@@ -1,0 +1,22 @@
+[Unit]
+Description=Keep Khadas Mind awake while connected to AC
+After=systemd-logind.service
+Wants=systemd-logind.service
+ConditionPathExists=/sys/class/power_supply/ADP1/online
+
+[Service]
+Type=exec
+# Wait on battery without holding a lock. Release the lock on unplug or read failure.
+ExecStart=/bin/sh -c 'until grep -qx 1 /sys/class/power_supply/ADP1/online; do sleep 1; done; exec /usr/bin/systemd-inhibit --what=idle:sleep:handle-suspend-key:handle-hibernate-key --who=mind-awake --why=Khadas-Mind-on-AC --mode=block /bin/sh -c "while grep -qx 1 /sys/class/power_supply/ADP1/online; do sleep 0.5; done"'
+Restart=always
+RestartSec=1
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

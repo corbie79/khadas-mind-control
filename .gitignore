@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local release archives and private settings
+/dist/
+.env
+.env.*
