@@ -22,9 +22,11 @@ cd khadas-mind-control
 
 ## 언어 선택 / Languages
 
-**L**을 누르고 ↑↓로 이동한 뒤 Enter로 선택하세요. Esc는 취소합니다. 언어를 바꿔도 GPU 그래프 기록과 현재 메뉴는 유지됩니다. 선택은 현재 실행 중에 적용합니다. 시작 언어는 `--lang` 옵션, `MIND_LANG` 환경 변수, 터미널 로캘 순서로 정합니다. 지원하지 않는 로캘은 한국어로 표시합니다.
+메인 화면 맨 아래 **언어 설정**에서 Enter를 누르거나 **L**을 누르세요. ↑↓로 언어를 고르고 Enter로 적용하고 저장합니다. Esc는 취소합니다. **자동 (시스템 언어)**을 선택하면 터미널 로캘을 따릅니다. 지원하지 않는 로캘은 한국어로 표시합니다. 언어를 바꿔도 GPU 그래프 기록과 현재 메뉴는 유지됩니다.
 
-Press **L**, use ↑↓ and press Enter to select a language. Esc cancels. Press **G** for live GPU charts, **Tab** for details, **A** for eGPU link power and PCIe errors, and **F** for firmware. Press **Q** to quit.
+선택한 언어는 `~/.config/mind-control/language`에 저장합니다. `XDG_CONFIG_HOME`이 절대 경로이면 해당 경로를 `~/.config` 대신 사용합니다. 저장에 실패하면 이번 실행에만 적용됩니다. 시작 시에는 `--lang` 옵션, `MIND_LANG` 환경 변수, 저장한 언어, 터미널 로캘 순서로 적용합니다.
+
+Open **Language** at the bottom of the main menu or press **L**. Use ↑↓ and press Enter to apply and save your choice. Esc cancels. Choose **Auto (system)** to follow the terminal locale. Press **G** for live GPU charts, **Tab** for details, **A** for eGPU link power and PCIe errors, and **F** for firmware. Press **Q** to quit.
 
 | 언어 / Language | Code | 언어 / Language | Code |
 | --- | --- | --- | --- |
@@ -43,13 +45,13 @@ MIND_LANG=en-GB ./mind
 
 ## 조작법
 
-메인 화면에서 ↑↓로 CPU 모드, 터보 부스트, 절전 방지, eGPU 정보, PCIe ASPM, 펌웨어 중 하나를 고르고 Enter로 엽니다. 예를 들어 CPU 모드에서 Enter를 누르면 현재 설정에 ●가 표시됩니다. ↑↓로 원하는 모드를 고르고 Enter를 누른 뒤 Y로 적용합니다.
+메인 화면에서 ↑↓로 CPU 모드, 터보 부스트, 절전 방지, eGPU 정보, PCIe ASPM, 펌웨어, 언어 설정 중 하나를 고르고 Enter로 엽니다. 예를 들어 CPU 모드에서 Enter를 누르면 현재 설정에 ●가 표시됩니다. ↑↓로 원하는 모드를 고르고 Enter를 누른 뒤 Y로 적용합니다.
 
 | 키 | 기능 |
 | --- | --- |
 | ↑↓ | 항목 또는 옵션 이동 |
 | Enter, → | 메인 화면에서 옵션이나 상세 정보 열기 |
-| Enter | 옵션 선택 후 확인 화면 열기 |
+| Enter | 옵션 선택 후 확인 화면 열기 또는 언어 설정 저장 |
 | Esc, ← | 옵션이나 상세 정보에서 돌아가기 |
 | 1, 2, 3 | 메인 화면에서 CPU 저소음, 균형, 고성능 변경 확인 |
 | T, S | 메인 화면에서 터보 부스트, 절전 방지 전환 확인 |

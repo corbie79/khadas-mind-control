@@ -3,6 +3,7 @@ from functools import lru_cache
 import json
 import os
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 NAMES = {
     "ko": "한국어",
@@ -19,7 +20,9 @@ NAMES = {
     "ru": "Русский",
 }
 LANGUAGES = tuple(NAMES)
+LANGUAGE_OPTIONS = ("auto", *LANGUAGES)
 _language = "ko"
+_choice = "ko"
 
 
 def normalize(value):
@@ -37,10 +40,42 @@ def normalize(value):
     return language
 
 
+def preference_path():
+    root = Path(os.environ.get("XDG_CONFIG_HOME", ""))
+    if not root.is_absolute():
+        root = Path.home() / ".config"
+    return root / "mind-control" / "language"
+
+
+def saved_language():
+    try:
+        code = preference_path().read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeError, RuntimeError):
+        return "auto"
+    return code if code in LANGUAGE_OPTIONS else "auto"
+
+
+def save_language(code):
+    """Store only an explicit menu selection, never a startup override."""
+    if code not in LANGUAGE_OPTIONS:
+        raise ValueError(code)
+    path = preference_path()
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    tmp = NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False)
+    try:
+        with tmp:
+            tmp.write(code + "\n")
+        os.replace(tmp.name, path)
+    except OSError:
+        Path(tmp.name).unlink(missing_ok=True)
+        raise
+
+
 def select_language(choice=None):
-    global _language
-    choice = normalize(choice or os.getenv("MIND_LANG", "auto"))
-    if choice not in LANGUAGES:
+    global _language, _choice
+    choice = normalize(choice or os.getenv("MIND_LANG") or saved_language())
+    _choice = choice if choice in LANGUAGES else "auto"
+    if _choice == "auto":
         locale = next((os.environ[key] for key in ("LC_ALL", "LC_MESSAGES", "LANG")
                        if os.environ.get(key)), "")
         choice = normalize(locale)
@@ -49,6 +84,10 @@ def select_language(choice=None):
 
 def current_language():
     return _language
+
+
+def language_choice():
+    return _choice
 
 
 @lru_cache(maxsize=None)
@@ -191,5 +230,9 @@ EN = {
     "L1을 끄면 L1.1과 L1.2도 꺼집니다.": "Turning off L1 also disables L1.1 and L1.2.",
     "누적 오류 / 기준 이후 증가량": "Total errors / increase since baseline",
     "eGPU 링크만 변경 · 재부팅 시 초기화될 수 있습니다.": "eGPU link only · Changes may reset on reboot.",
-    "↑↓ 이동   Enter 전환   R 기준 갱신   Esc 돌아가기": "↑↓ Move   Enter Toggle   R New baseline   Esc Back"
+    "↑↓ 이동   Enter 전환   R 기준 갱신   Esc 돌아가기": "↑↓ Move   Enter Toggle   R New baseline   Esc Back",
+    "언어 설정": "Language",
+    "자동 (시스템 언어)": "Auto (system)",
+    "저장 실패 · 이번 실행에만 적용됩니다.": "Could not save. Applies only to this session.",
+    "Enter를 누르면 다음 실행에도 적용됩니다.": "Press Enter to use this language on future launches."
 }

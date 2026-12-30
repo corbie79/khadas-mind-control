@@ -10,9 +10,9 @@ import time
 
 from . import display, firmware, guard, pcie
 from .hardware import Monitor, PROFILES, command_for, gpu_metrics
-from .i18n import LANGUAGES, current_language, normalize, select_language, tr
+from .i18n import LANGUAGE_OPTIONS, language_choice, normalize, save_language, select_language, tr
 
-CONTROLS = ("epp", "turbo", "guard", "gpu", "aspm", "firmware")
+CONTROLS = ("epp", "turbo", "guard", "gpu", "aspm", "firmware", "language")
 SHORTCUTS = ("epp", "epp", "epp", "turbo", "guard")
 PAGES = {"g": "gpu", "f": "firmware", "a": "aspm"}
 
@@ -24,6 +24,7 @@ class Menu:
     details: bool = False
     charts: bool = True
     language_index: int | None = None
+    language_error: bool = False
     history: deque = field(default_factory=lambda: deque(maxlen=30))
     update: firmware.UpdateMenu | None = None
     aspm: str | None = None
@@ -43,6 +44,9 @@ class Menu:
             self.option = values[(values.index(self.option) + step) % len(values)]
 
     def open(self, s, enabled):
+        if self.kind == "language":
+            self.open_language()
+            return ""
         if self.kind == "aspm":
             self.baseline = s.gpu.pcie if s.gpu else None
             if not self.baseline:
@@ -61,6 +65,20 @@ class Menu:
             return "사용 가능한 옵션이 없습니다. 장치 상태를 확인하세요."
         self.option = current if current in choices else next(iter(choices))
         return ""
+
+    def open_language(self):
+        self.language_index = LANGUAGE_OPTIONS.index(language_choice())
+        self.language_error = False
+
+    def pick_language(self):
+        code = LANGUAGE_OPTIONS[self.language_index]
+        select_language(code)
+        try:
+            save_language(code)
+        except (OSError, RuntimeError):
+            self.language_error = True
+        else:
+            self.language_index = None
 
 
 def choose(index, s, enabled):
@@ -196,16 +214,16 @@ def dashboard(win, monitor, pool):
         enter = key in (10, 13, c.KEY_ENTER)
         if menu.language_index is not None:
             if enter:
-                select_language(LANGUAGES[menu.language_index])
-                menu.language_index = None
+                menu.pick_language()
             elif key in (27, c.KEY_LEFT, ord("l"), ord("L")):
                 menu.language_index = None
             elif key in (c.KEY_UP, c.KEY_DOWN):
                 step = 1 if key == c.KEY_DOWN else -1
-                menu.language_index = (menu.language_index + step) % len(LANGUAGES)
+                menu.language_index = (menu.language_index + step) % len(LANGUAGE_OPTIONS)
+                menu.language_error = False
             continue
         if key in (ord("l"), ord("L")):
-            menu.language_index = LANGUAGES.index(current_language())
+            menu.open_language()
             continue
         if menu.update:
             update = menu.update
@@ -281,10 +299,10 @@ def dashboard(win, monitor, pool):
 
 def main():
     language = argparse.ArgumentParser(add_help=False)
-    language.add_argument("--lang", type=normalize, choices=("auto", *LANGUAGES))
+    language.add_argument("--lang", type=normalize, choices=LANGUAGE_OPTIONS)
     select_language(language.parse_known_args()[0].lang)
     parser = argparse.ArgumentParser(description=tr("Khadas Mind 터미널 전원 관리"))
-    parser.add_argument("--lang", type=normalize, choices=("auto", *LANGUAGES), help=tr("표시 언어 (기본값은 자동)"))
+    parser.add_argument("--lang", type=normalize, choices=LANGUAGE_OPTIONS, help=tr("표시 언어"))
     parser.add_argument("--status", action="store_true", help=tr("현재 상태만 출력하고 종료"))
     args = parser.parse_args()
     try:

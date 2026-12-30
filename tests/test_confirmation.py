@@ -1,4 +1,5 @@
 import curses
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -6,6 +7,15 @@ from mind_control import app, i18n
 
 
 class ConfirmationTest(unittest.TestCase):
+    def setUp(self):
+        config = TemporaryDirectory()
+        self.addCleanup(config.cleanup)
+        env = patch.dict("os.environ", {"XDG_CONFIG_HOME": config.name, "MIND_LANG": ""})
+        env.start()
+        self.addCleanup(env.stop)
+        i18n.select_language("ko")
+        self.addCleanup(i18n.select_language, "ko")
+
     def run_keys(self, keys):
         win = MagicMock()
         win.getmaxyx.return_value = (24, 80)
@@ -32,16 +42,52 @@ class ConfirmationTest(unittest.TestCase):
                 command.assert_not_called()
 
     def test_language_picker(self):
-        i18n.select_language("ko")
-        self.addCleanup(i18n.select_language, "ko")
         change, command = self.run_keys(["L", curses.KEY_DOWN, "Y", "s", "\x1b"])
         self.assertEqual(i18n.current_language(), "ko")
+        self.assertFalse(i18n.preference_path().exists())
         change.assert_not_called()
         command.assert_not_called()
         change, command = self.run_keys(["g", "L", curses.KEY_DOWN, "\n", "\t", "\x1b"])
         self.assertEqual(i18n.current_language(), "en-US")
+        self.assertEqual(i18n.saved_language(), "en-US")
         change.assert_not_called()
         command.assert_not_called()
+
+    def test_language_row_saves_only_on_enter(self):
+        up, down = curses.KEY_UP, curses.KEY_DOWN
+        change, command = self.run_keys([up, "\n", down, "\n", "\n", down, "\x1b"])
+        change.assert_not_called()
+        command.assert_not_called()
+        self.assertEqual(i18n.current_language(), "en-US")
+        with patch.dict("os.environ", {"LC_ALL": "fr_FR.UTF-8"}):
+            i18n.select_language()
+            self.assertEqual(i18n.current_language(), "en-US")
+            self.run_keys([up, curses.KEY_RIGHT, up, up, "\n"])
+            self.assertEqual(i18n.language_choice(), "auto")
+            self.assertEqual(i18n.current_language(), "fr")
+            self.assertEqual(i18n.preference_path().read_text().strip(), "auto")
+
+    def test_startup_overrides_preserve_saved_language(self):
+        i18n.save_language("ja")
+        with patch.dict("os.environ", {"MIND_LANG": "zh_TW"}):
+            i18n.select_language()
+            self.assertEqual(i18n.current_language(), "zh-TW")
+            i18n.select_language("mn")
+            self.assertEqual(i18n.current_language(), "mn")
+        self.assertEqual(i18n.saved_language(), "ja")
+        i18n.preference_path().write_bytes(b"\xff")
+        self.assertEqual(i18n.saved_language(), "auto")
+        i18n.preference_path().write_text("unknown")
+        self.assertEqual(i18n.saved_language(), "auto")
+
+    def test_failed_save_preserves_previous_preference(self):
+        i18n.save_language("ja")
+        with patch.object(i18n.os, "replace", side_effect=PermissionError):
+            self.run_keys(["L", curses.KEY_DOWN, "\n", "\x1b"])
+        self.assertEqual(i18n.current_language(), "en-US")
+        self.assertEqual(i18n.saved_language(), "ja")
+        path = i18n.preference_path()
+        self.assertEqual(list(path.parent.iterdir()), [path])
 
     def test_service_approval(self):
         change, command = self.run_keys("sY")

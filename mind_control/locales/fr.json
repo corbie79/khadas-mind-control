@@ -165,5 +165,9 @@
     "L1을 끄면 L1.1과 L1.2도 꺼집니다.": "Désactiver L1 désactive également L1.1 et L1.2.",
     "누적 오류 / 기준 이후 증가량": "Total des erreurs / hausse depuis la référence",
     "eGPU 링크만 변경 · 재부팅 시 초기화될 수 있습니다.": "Lien eGPU seul · Réglage réinitialisable au redémarrage.",
-    "↑↓ 이동   Enter 전환   R 기준 갱신   Esc 돌아가기": "↑↓ Déplacer   Entrée Inverser   R Référence   Esc Retour"
+    "↑↓ 이동   Enter 전환   R 기준 갱신   Esc 돌아가기": "↑↓ Déplacer   Entrée Inverser   R Référence   Esc Retour",
+    "언어 설정": "Langue",
+    "자동 (시스템 언어)": "Auto (système)",
+    "저장 실패 · 이번 실행에만 적용됩니다.": "Échec de sauvegarde. Valable pour cette session seulement.",
+    "Enter를 누르면 다음 실행에도 적용됩니다.": "Entrée enregistre la langue pour les prochains lancements."
 }

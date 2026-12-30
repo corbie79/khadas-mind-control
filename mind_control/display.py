@@ -5,7 +5,7 @@ import unicodedata
 from datetime import datetime
 from . import firmware, pcie
 from .hardware import PROFILES, gpu_metrics
-from .i18n import LANGUAGES, NAMES, current_language, tr
+from .i18n import LANGUAGE_OPTIONS, NAMES, current_language, language_choice, tr
 
 AQUA, GREEN, MUTED, GOLD, RED, PICK, WHITE = range(1, 8)
 POWER = {True: "외부 전원", False: "배터리 사용", None: "전원 미확인"}
@@ -272,15 +272,19 @@ def draw(win, model, s, guard, enabled, menu, pending, message, sensors=None):
     put(0, w - 8, datetime.now().strftime("%H:%M:%S"), MUTED)
     if menu.language_index is not None:
         put(1, 0, "─" * w, MUTED)
-        put(2, 0, "표시 언어", WHITE, True)
-        for i, code in enumerate(LANGUAGES):
+        put(2, 0, "언어 설정", WHITE, True)
+        for i, code in enumerate(LANGUAGE_OPTIONS):
             selected = i == menu.language_index
-            name = NAMES[code]
+            name = tr("자동 (시스템 언어)") if code == "auto" else NAMES[code]
             put(4 + i, 0, "  " + name + " " * (22 - width(name)), PICK if selected else WHITE, selected)
             put(4 + i, 32, code, AQUA)
-            if code == current_language():
+            if code == language_choice():
                 put(4 + i, 42, "● 현재 설정", GREEN)
         put(18, 0, "─" * w, MUTED)
+        if menu.language_error:
+            put(19, 0, "저장 실패 · 이번 실행에만 적용됩니다.", GOLD)
+        else:
+            put(19, 0, "Enter를 누르면 다음 실행에도 적용됩니다.", MUTED)
         put(20, 0, "↑↓ 이동    Enter 선택    Esc 취소")
         win.refresh()
         return
@@ -355,9 +359,10 @@ def draw(win, model, s, guard, enabled, menu, pending, message, sensors=None):
             ("gpu", "eGPU 정보", gpu),
             ("aspm", "PCIe ASPM", "L1  " + tr(l1) + "   [A]"),
             ("firmware", "펌웨어", "BIOS / EC 업데이트"),
+            ("language", "언어 설정", NAMES[current_language()] + "   [L]"),
         ]
         for i, (kind, title, value) in enumerate(items):
-            y = 12 + i
+            y = 11 + i
             put(y, 0, f"  {tr(title)}  ", PICK if menu.kind == kind else WHITE, True)
             put(y, 18, fit(tr(value), w - 20), AQUA)
             put(y, w - 1, "›", WHITE)

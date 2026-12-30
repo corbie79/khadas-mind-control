@@ -11,6 +11,9 @@ from mind_control.hardware import GPU, State
 class DisplayTest(unittest.TestCase):
     def setUp(self):
         self.addCleanup(i18n.select_language, "ko")
+        saved = patch.object(i18n, "saved_language", return_value="auto")
+        saved.start()
+        self.addCleanup(saved.stop)
         self.gpu = GPU("NVIDIA RTX", "0000:01:00.0", "nvidia", "D0", "on", "active", "Disabled")
         self.state = State(10, 2, 40, 90, "Full", True, "power", set(app.PROFILES), False, self.gpu)
         self.menu = app.Menu(kind="gpu")
@@ -71,12 +74,18 @@ class DisplayTest(unittest.TestCase):
                     translation = i18n.tr(source)
                     self.assertTrue(translation.strip())
                     self.assertEqual(source.count("{}"), translation.count("{}"))
-                self.menu = app.Menu(language_index=i18n.LANGUAGES.index(code))
+                self.menu = app.Menu(kind="language")
+                self.menu.open_language()
                 screen = self.render()
+                self.assertIn(i18n.tr("자동 (시스템 언어)"), screen)
+                self.assertIn(i18n.tr("● 현재 설정"), screen)
                 for name in i18n.NAMES.values():
                     self.assertIn(name, screen)
                 self.menu.language_index = None
-                self.assertIn(i18n.tr("CPU 모드"), self.render())
+                main = self.render()
+                self.assertIn(i18n.tr("CPU 모드"), main)
+                self.assertIn(i18n.tr("언어 설정"), main)
+                self.assertIn(i18n.NAMES[code] + "   [L]", main)
                 for index in (0, 1, 2, 3, 4):
                     action, _ = app.choose(index, self.state, False)
                     if action:
@@ -95,6 +104,12 @@ class DisplayTest(unittest.TestCase):
                     display.snapshot("CPU", self.state, "꺼짐")
                 if code != "ko":
                     self.assertNotRegex(output.getvalue(), "[가-힣]")
+
+    def test_language_save_failure_message(self):
+        self.menu = app.Menu(language_index=i18n.LANGUAGE_OPTIONS.index("ko"))
+        with patch.object(app, "save_language", side_effect=PermissionError):
+            self.menu.pick_language()
+        self.assertIn("저장 실패 · 이번 실행에만 적용됩니다.", self.render())
 
     def test_charts_and_details(self):
         screen = self.render()
